@@ -5,6 +5,8 @@ import {
   type WikiCategory, type WikiArticle
 } from "../data/transcosmic-wiki";
 import { WIKI_DIRECTORY_ALPHABET, wikiDirectoryGroups, wikiDirectoryAnchor } from "../data/wiki-directory";
+import OriginalWorksReaderPreferences from "../components/OriginalWorksReaderPreferences";
+import OriginalWorksSpatialConnections from "../components/OriginalWorksSpatialConnections";
 import "../styles/transcosmic-wiki.css";
 
 /**
@@ -172,7 +174,7 @@ function WikiArticlePage({slug}:{slug:string}) {
         <summary>Contents</summary>
         <ol>{tocSections.map(section=><li key={section.id}><a href={"#"+section.id}>{section.label}</a></li>)}</ol>
       </details>
-      <div className="ow-wiki-copy">
+      <OriginalWorksReaderPreferences><div className="ow-wiki-copy">
         <section id="wiki-overview" aria-labelledby="wiki-overview-title">
           <h2 id="wiki-overview-title"><span>01</span> Overview</h2>
           <p>{article.summary}</p>
@@ -198,7 +200,7 @@ function WikiArticlePage({slug}:{slug:string}) {
             </li>)}
           </ul>:<p>Nothing in the current reader edition links to this article.</p>}
         </section>
-      </div>
+      </div></OriginalWorksReaderPreferences>
       <div className="ow-wiki-article-footer">
         <span>Category</span><Link to={wikiCategoryPath(article.category)}>{article.category}</Link>
         <Link className="ow-wiki-explorer-link" to={connectionPath(article.slug)}>Explore connections</Link>
@@ -298,6 +300,7 @@ function WikiConnectionsPage() {
           {pages.map(item=><option key={item.slug} value={item.slug}>{item.title} · {categoryLabel(item.category)}</option>)}
         </select>
         <Link to={wikiSpecialPath("all-pages")}>Browse all articles</Link>
+        {requested !== null && article && <Link to={CONNECTIONS}>Reset selection</Link>}
       </div>
       {article?<div className="ow-wiki-explorer-graph" data-focus-slug={article.slug}>
         <div className="ow-wiki-explorer-center" data-wiki-category={article.category}>
@@ -306,6 +309,7 @@ function WikiConnectionsPage() {
           <Link className="ow-wiki-explorer-link" to={article.href}>Read article <span aria-hidden="true">↗</span></Link>
           <p className="ow-wiki-explorer-count" role="status" aria-live="polite">{article.title}: {article.related.length} outgoing · {article.backlinks.length} incoming</p>
         </div>
+        <OriginalWorksSpatialConnections article={article} pathFor={connectionPath}/>
         <div className="ow-wiki-explorer-branches">
           <section aria-labelledby="ow-wiki-outgoing">
             <h3 id="ow-wiki-outgoing">Outgoing references <span aria-hidden="true">→</span></h3>

@@ -302,6 +302,32 @@ async function runCase(route, viewport) {
         if(edgeState?.focus!=="ovara"||JSON.stringify(edgeState.out)!==JSON.stringify(["merva","nali-solan"])||JSON.stringify(edgeState.incoming)!==JSON.stringify(["merva","nali-solan"])||!edgeState.url.includes("focus=ovara")||edgeState.overflow||!edgeState.robots.startsWith("noindex"))throw Error("Explorer direct-edge contract failed: "+JSON.stringify(edgeState));
         const explorerShot=await send("Page.captureScreenshot",{format:"png",captureBeyondViewport:false});
         fs.writeFileSync(path.join(output,"original-works-connections-"+viewport.name+".png"),Buffer.from(explorerShot.data,"base64"));
+        if(await readWiki('document.querySelector(".ow-spatial-map")!==null'))
+          throw Error("Spatial diagram must wait until the reader opens it");
+        await readWiki('document.querySelector(".ow-spatial summary").click()');
+        let spatial;
+        for(let n=0;n<25;n++){
+          spatial=await readWiki(`(()=>({
+            nodes:[...document.querySelectorAll(".ow-spatial-node")].map(a=>[a.getAttribute("aria-label"),a.getAttribute("href")]),
+            lines:document.querySelectorAll(".ow-spatial-map line").length,
+            overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1
+          }))()`);
+          if(spatial.lines===4)break;
+          await sleep(50);
+        }
+        if(spatial?.nodes.length!==4||spatial.lines!==4||spatial.overflow||
+           spatial.nodes.some(([label,href])=>!label.includes("reference: focus")||!/[?]focus=(merva|nali-solan)$/.test(href)))
+          throw Error("Spatial diagram must show only the selected article's actual direct references: "+JSON.stringify(spatial));
+        await readWiki(`[...document.querySelectorAll(".ow-spatial-controls button")].find(b=>b.textContent==="Zoom in").click()`);
+        if(await readWiki('document.querySelector(".ow-spatial-controls output").value')!=="125%")
+          throw Error("Spatial zoom did not advance");
+        await readWiki(`[...document.querySelectorAll(".ow-spatial-controls button")].find(b=>b.textContent==="Reset zoom").click()`);
+        if(await readWiki('document.querySelector(".ow-spatial-controls output").value')!=="100%")
+          throw Error("Spatial zoom reset failed");
+        await readWiki('document.querySelector(".ow-spatial").scrollIntoView({block:"center"})');
+        const spatialShot=await send("Page.captureScreenshot",{format:"png",captureBeyondViewport:false});
+        fs.writeFileSync(path.join(output,"original-works-spatial-"+viewport.name+".png"),Buffer.from(spatialShot.data,"base64"));
+        await readWiki('document.querySelector(".ow-spatial summary").click()');
         await send("Runtime.evaluate",{expression:'document.querySelector("[data-target=\\\"nali-solan\\\"] .ow-wiki-refocus")?.click()'});
         let followed=false;
         for(let n=0;n<65;n++){
@@ -401,6 +427,26 @@ async function runCase(route, viewport) {
           throw Error("Wiki article, infobox or links missing: "+JSON.stringify(metadata));
         if((await readWiki('document.querySelectorAll(".ow-wiki-contents a[href^=\\"#wiki-\\"]").length'))!==4)
           throw Error("Wiki table of contents should expose four article sections");
+        await readWiki(`(()=>{
+          const settings=document.querySelector(".ow-reader-settings");
+          settings.open=true;
+          const selects=[...settings.querySelectorAll("select")];
+          for(const [index,value] of [[0,"parchment"],[1,"largest"],[2,"narrow"]]){
+            const select=selects[index];
+            select.value=value;select.dispatchEvent(new Event("change",{bubbles:true}));
+          }
+        })()`);
+        const preferences=await readWiki(`(()=>{const reader=document.querySelector(".ow-reader");
+          return {tone:reader.dataset.tone,size:reader.dataset.size,measure:reader.dataset.measure,
+            px:parseFloat(getComputedStyle(reader.querySelector(".ow-wiki-copy p")).fontSize),
+            overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1}
+        })()`);
+        if(preferences.tone!=="parchment"||preferences.size!=="largest"||preferences.measure!=="narrow"||preferences.px<22||preferences.overflow)
+          throw Error("Reader preferences did not apply: "+JSON.stringify(preferences));
+        await readWiki('document.querySelector(".ow-reader").scrollIntoView({block:"start"})');
+        const readingShot=await send("Page.captureScreenshot",{format:"png",captureBeyondViewport:false});
+        fs.writeFileSync(path.join(output,"original-works-article-parchment-"+viewport.name+".png"),Buffer.from(readingShot.data,"base64"));
+        await readWiki('document.querySelector(".ow-reader-settings button").click();document.querySelector(".ow-reader-settings").open=false;window.scrollTo(0,0)');
         if((await readWiki('document.querySelectorAll("#wiki-linked a").length'))<1)
           throw Error("Wiki incoming links did not derive from reviewed relation set");
         const expectedGrid=viewport.width>=1190?3:1;

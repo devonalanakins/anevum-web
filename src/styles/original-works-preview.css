@@ -387,3 +387,21 @@
  .ow-site .ow-scene{display:none}
  .ow-site .ow-edition{border:1px solid CanvasText}
 }
+
+/* Studio Rebirth appearance. Scoped to the protected Original Works studio. */
+.ow-site {
+  --ow-void:#080b10;--ow-deep:#121b24;--ow-ivory:#f2eee5;
+  --ow-steel:#aebbc6;--ow-copper:#d5bc8c;--ow-blue:#b9e4ff;--ow-rule:#46535e;
+}
+.ow-site .ow-header{background:#080b10;border-color:#46535e}
+.ow-site .ow-brand-type{font-size:1.12rem;letter-spacing:.22em;text-transform:uppercase}
+.ow-site .ow-navigation{gap:4px}
+.ow-site .ow-navigation>a{display:inline-flex;align-items:center;min-height:44px;padding:7px 10px;border-radius:8px;font-size:.85rem;letter-spacing:0;text-transform:none}
+.ow-site .ow-navigation>a:hover,.ow-site .ow-navigation>a[aria-current="page"]{background:#18222b}
+.ow-site :is(.ow-action,.ow-feature,.ow-wiki-result,.ow-wiki-explorer-entry,.ow-wiki-explorer-control,.ow-wiki-explorer-center,.ow-wiki-explorer-branches>section,.ow-wiki-infobox,.ow-wiki-sidebar){border-radius:12px}
+.ow-site .ow-action{min-height:44px}
+.ow-site .ow-page-lead{line-height:1.7}
+@media(max-width:620px){
+  .ow-site .ow-navigation>a{justify-content:center;padding:5px 6px;min-height:44px}
+  .ow-site .ow-navigation{gap:2px}
+}
