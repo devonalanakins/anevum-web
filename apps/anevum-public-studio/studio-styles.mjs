@@ -393,6 +393,7 @@ body:has(.art-dialog[open]){overflow:hidden}
 @media (forced-colors:active) {
   .hero-art,.hero-grid,.tile-geometry{visibility:hidden}
   .btn,.studio-tile,.lab-nav,.lab-mobile nav,.lab-mobile summary,.status,.wiki-topic,.lab-exp-filter{border:1px solid ButtonText}
-  :is(.lab-nav,.lab-mobile nav,.lab-exp-filters) a[aria-current]{outline:1px solid Highlight;outline-offset:-2px}
+  /* A persistent selection cue, separate from the keyboard focus outline. */
+  :is(.lab-nav,.lab-mobile nav,.footer-grid nav,.studio-tools,.lab-exp-filters) a[aria-current]{text-decoration-line:underline;text-decoration-thickness:2px;text-underline-offset:.2em;font-weight:700}
 }
 `;

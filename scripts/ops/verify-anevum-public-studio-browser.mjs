@@ -221,6 +221,63 @@ async function interactions(){
  console.log("ANEVUM_CLICK_JOURNEY_PASS");
 }
 
+async function resilienceChecks(){
+ // Back/forward must restore the URL-owned filter and its actual result set.
+ await viewport(1440,900);
+ await navigateReady("/original-works/experiments");
+ await activate('.lab-exp-filter[href$="interactive"]',"/original-works/experiments?theme=interactive");
+ const history=await send("Page.getNavigationHistory");
+ const filtered=history.entries[history.currentIndex],unfiltered=history.entries[history.currentIndex-1];
+ assert(unfiltered?.url===base+"/original-works/experiments"&&filtered?.url===base+"/original-works/experiments?theme=interactive","Unexpected filter navigation history",{unfiltered,filtered});
+ const revisit=async(entry,count,label)=>{
+  await send("Page.navigateToHistoryEntry",{entryId:entry.id});
+  await waitFor(async()=>await evalJS("location.href==="+JSON.stringify(entry.url)+"&&document.readyState==='complete'"),"history "+label);
+  const result=await evalJS("({count:document.querySelectorAll('.lab-exp-card').length,label:document.querySelector('.lab-exp-filter[aria-current=page]')?.textContent})");
+  assert(result.count===count&&result.label===label,"History did not restore the filter",result);
+ };
+ await revisit(unfiltered,3,"All work");
+ await revisit(filtered,1,"Interactive");
+
+ // Forced colors suppress shadows/background cues. Keep a non-color selected
+ // indicator in each navigation region, independent of its keyboard outline.
+ const marked=async(selector)=>{
+  const current=await evalJS("(()=>{const link=document.querySelector("+JSON.stringify(selector)+");return {forced:matchMedia('(forced-colors:active)').matches,underline:!!link&&getComputedStyle(link).textDecorationLine.includes('underline'),visible:!!link&&link.getClientRects().length>0}})()");
+  assert(current.forced&&current.underline&&current.visible,"Missing forced-colors selection indicator",{selector,...current});
+ };
+ await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"},{name:"forced-colors",value:"active"}]});
+ await navigateReady("/original-works/search");
+ await marked('.studio-search-link[aria-current="page"]');
+ await snapshot("search-forced-colors-1440");
+ await navigateReady("/original-works/works");
+ await marked('.lab-nav a[aria-current="page"]');
+ await marked('footer nav a[aria-current="page"]');
+ await snapshot("works-forced-colors-1440");
+ await viewport(390,844);
+ await navigateReady("/original-works/works");
+ await evalJS("document.querySelector('.lab-mobile summary').click()");
+ await marked('.lab-mobile nav a[aria-current="page"]');
+ await snapshot("menu-forced-colors-390");
+ await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
+
+ // The enhancement script is optional. Verify native directory links and
+ // menu behavior with page script execution disabled; don't relax the CSP.
+ await send("Emulation.setScriptExecutionDisabled",{value:true});
+ try {
+  await navigateReady("/original-works/search");
+  const fallback=await evalJS("(()=>{const form=document.querySelector('#studio-search'),link=document.querySelector('.search-results a[href=\"/original-works/reply\"]');return {hidden:form?.hidden,link:!!link&&link.getClientRects().length>0,title:document.querySelector('#search-results-title')?.textContent}})()");
+  assert(fallback.hidden&&fallback.link&&fallback.title==="Site directory","Search directory must remain usable without scripts",fallback);
+  await snapshot("search-no-script-390");
+  await activate('.search-results a[href="/original-works/reply"]',"/original-works/reply");
+  await evalJS("document.querySelector('.lab-mobile summary').click()");
+  const menu=await evalJS("(()=>{const details=document.querySelector('.lab-mobile');const link=details.querySelector('a[href=\"/original-works/works\"]');return details.open&&!!link&&link.getClientRects().length>0})()");
+  assert(menu,"Native mobile navigation is unavailable without scripts",menu);
+  await activate('.lab-mobile nav a[href="/original-works/works"]',"/original-works/works");
+ } finally {
+  await send("Emulation.setScriptExecutionDisabled",{value:false});
+ }
+ console.log("ANEVUM_PUBLIC_STUDIO_RESILIENCE_PASS");
+}
+
 try {
  await waitFor(async()=>{if(server.exitCode!==null)throw Error("local server exited");return (await fetch(base+"/original-works")).status===200; },"loopback server");
  const candidate=process.env.CHROME_BIN||(["google-chrome","google-chrome-stable","chromium","chromium-browser"].map(binary=>{
@@ -259,6 +316,7 @@ try {
   for(const route of routes)await inspect(route,width,height);
  }
  await interactions();
+ await resilienceChecks();
  console.log("ANEVUM_PUBLIC_STUDIO_BROWSER_QA_PASS");
 } finally {
  for(const wait of pending.values()){clearTimeout(wait.timer);wait.reject(Error("Browser ending"));}pending.clear();
