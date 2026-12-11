@@ -82,8 +82,10 @@ async function viewport(width,height){
  await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:width<600});
 }
 
-async function snapshot(name,{full=false}={}){
- await evalJS("(async()=>{await document.fonts.ready; const images=[...document.images].filter(i=>i.loading!=='lazy'||i.getBoundingClientRect().top<innerHeight);await Promise.all(images.map(i=>i.decode().catch(()=>null)));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return true})()");
+async function snapshot(name,{full=false,settle=true}={}){
+ // DevTools can capture a loaded document with page scripts disabled, but
+ // animation-frame callbacks cannot be awaited in that mode.
+ if(settle)await evalJS("(async()=>{await document.fonts.ready; const images=[...document.images].filter(i=>i.loading!=='lazy'||i.getBoundingClientRect().top<innerHeight);await Promise.all(images.map(i=>i.decode().catch(()=>null)));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return true})()");
  const options={format:"png",captureBeyondViewport:full};
  if(full){
   const {cssContentSize:{width,height}}=await send("Page.getLayoutMetrics");
@@ -237,6 +239,7 @@ async function resilienceChecks(){
  };
  await revisit(unfiltered,3,"All work");
  await revisit(filtered,1,"Interactive");
+ console.log("ANEVUM_PUBLIC_HISTORY_PASS");
 
  // Forced colors suppress shadows/background cues. Keep a non-color selected
  // indicator in each navigation region, independent of its keyboard outline.
@@ -257,6 +260,7 @@ async function resilienceChecks(){
  await evalJS("document.querySelector('.lab-mobile summary').click()");
  await marked('.lab-mobile nav a[aria-current="page"]');
  await snapshot("menu-forced-colors-390");
+ console.log("ANEVUM_PUBLIC_FORCED_COLORS_PASS");
  await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
 
  // The enhancement script is optional. Verify native directory links and
@@ -266,7 +270,7 @@ async function resilienceChecks(){
   await navigateReady("/original-works/search");
   const fallback=await evalJS("(()=>{const form=document.querySelector('#studio-search'),link=document.querySelector('.search-results a[href=\"/original-works/reply\"]');return {hidden:form?.hidden,link:!!link&&link.getClientRects().length>0,title:document.querySelector('#search-results-title')?.textContent}})()");
   assert(fallback.hidden&&fallback.link&&fallback.title==="Site directory","Search directory must remain usable without scripts",fallback);
-  await snapshot("search-no-script-390");
+  await snapshot("search-no-script-390",{settle:false});
   await activate('.search-results a[href="/original-works/reply"]',"/original-works/reply");
   await evalJS("document.querySelector('.lab-mobile summary').click()");
   const menu=await evalJS("(()=>{const details=document.querySelector('.lab-mobile');const link=details.querySelector('a[href=\"/original-works/works\"]');return details.open&&!!link&&link.getClientRects().length>0})()");
