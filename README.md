@@ -1,27 +1,19 @@
-<p align="center"><img src=".github/assets/anevum-institute-hero.svg" alt="ANEVUM: a cinematic illustrated institute and creative archive, with botanical study and celestial motifs. Conceptual scene, not an existing institution." width="100%" /></p>
+<p align="center"><img src=".github/assets/readme-hero.svg" alt="Abstract orbital artwork for ANEVUM" width="100%" /></p>
 
-# Anevum — Web
+# ANEVUM Web
 
-> **Public documentation note · November 19, 2026:** This repository contains a legacy integrated website plus isolated, unmerged design and research proposals. The original site, protected previews and production `anevum.com` are distinct. Source code and draft PRs do not prove that a public service, institution or organization has launched.
+ANEVUM is an independent family creative studio for original stories, worlds, and interactive projects. This repository contains the studio’s web source, along with earlier educational experiments and web infrastructure.
 
-[Public website](https://anevum.com) · [Ongoing development](https://github.com/devonalanakins/anevum-web/pulls)
+[Public website](https://anevum.com) · [Pull requests](https://github.com/devonalanakins/anevum-web/pulls) · [Public project index](https://github.com/devonalanakins/anevum)
 
-ANEVUM's public web source, educational research previews, creative archives and historically protected Command interface.
+## Development and archive
 
-ANEVUM is an independent creative and research initiative led by Devon Alan Akins. Its emerging direction combines open technical learning, carefully documented experiments, nature and bonsai journals, original writing and creative experiences. The long-term public-interest mission is **a direction, not a statement of nonprofit incorporation, academic accreditation or formal institutional status**.
-
-## Current development tracks
-
-<p align="center"><img src=".github/assets/anevum-directions.svg" alt="Three ANEVUM directions: Open Institute, Original Creative Work, and Preserved Legacy. Original illustrative artwork; actual release statuses are stated below." width="100%" /></p>
-
-| Track | Review source | Status / limits |
+| Track | Where to look | Source status |
 | --- | --- | --- |
-| **Open Institute** | [Draft PR #816](https://github.com/devonalanakins/anevum-web/pull/816) | Protected owner-review prototype of an independent, non-accredited learning environment. Introductory computer-systems lessons, educational simulators and a browser-local Research Desk are in review; no academic credit, certified research or public launch. |
-| **Bonsai Living Atlas** | [Draft PR #815](https://github.com/devonalanakins/anevum-web/pull/815) | Isolated editorial specimen archive and design review. Illustrative concepts are not authentic specimen photos; production release remains gated. |
-| **Original writing and worlds** | [Public portfolio index](https://github.com/devonalanakins/anevum) | Creative history and original works are preserved; earlier concepts are not evidence of active public products. |
-| **Legacy integrated web / Command** | This repository's default branch | Earlier architecture retained for traceability. Do not assume its documented routes or financial research are the current ANEVUM mission. |
-
-The repository contains multiple generations of work, with independent branches and release boundaries. See individual PRs for exact implementation and test evidence; neither protected preview has authorization to replace the public homepage.
+| Original works and studio homepage | [Creative studio PR](https://github.com/devonalanakins/anevum-web/pull/817) | Draft homepage organized around fiction and an encyclopedia of original worlds. |
+| Open Institute | [Open Institute PR](https://github.com/devonalanakins/anevum-web/pull/816) | Protected, non-accredited education prototype in review. |
+| Bonsai Living Atlas | [Living Atlas PR](https://github.com/devonalanakins/anevum-web/pull/815) | Isolated bonsai journal and specimen archive prototype in review. |
+| Integrated web and Command | Repository default branch | Earlier web architecture preserved in source. |
 
 ## Open source
 
