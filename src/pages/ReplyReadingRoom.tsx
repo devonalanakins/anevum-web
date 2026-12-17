@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import OriginalWorksReaderPreferences from "../components/OriginalWorksReaderPreferences";
 import "../styles/reply-reading-room.css";
 
 /**
@@ -64,7 +65,7 @@ export default function ReplyReadingRoom() {
       not an approved promotional release, and not a statement of book availability.
     </p>
 
-    <div className="ow-room-stage">
+    <OriginalWorksReaderPreferences><div className="ow-room-stage">
       <div className="ow-room-index" role="group" aria-label="Choose an opening-state signal">
         {studies.map((entry, i) => <button
           key={entry.key}
@@ -97,7 +98,7 @@ export default function ReplyReadingRoom() {
           <Link to={study.link}>{study.subject}<span aria-hidden="true"> ↗</span></Link>
         </div>
       </div>
-    </div>
+    </div></OriginalWorksReaderPreferences>
 
     <div className="ow-room-footer">
       <p>These studies deliberately stop before plot outcomes. The revised book text and publishing status require separate author approval.</p>

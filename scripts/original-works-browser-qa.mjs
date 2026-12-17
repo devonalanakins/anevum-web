@@ -85,6 +85,7 @@ async function runCase(route, viewport) {
   const name = route === "/design/original-works" ? "original-works-home" :
     route === "/design/original-works/wiki" ? "original-works-wiki" :
     route === "/design/original-works/wiki/special/all-pages" ? "original-works-wiki-directory" :
+    route === "/design/original-works/wiki/special/connections" ? "original-works-wiki-connections" :
     route === "/design/original-works/wiki/ovara" ? "original-works-wiki-article" :
     route.endsWith("/reading-room") ? "original-works-reading-room" :
     route.endsWith("/reply") ? "original-works-reply" : "original-works-atlas";
@@ -283,6 +284,72 @@ async function runCase(route, viewport) {
           await sleep(110);
         }
         if(!returned)throw Error("Wiki index did not reload with complete curated articles");
+        // Exercise the actual connection explorer from the reader index.
+        await send("Runtime.evaluate",{expression:'document.querySelector("[data-wiki-explorer-entry]")?.click()'});
+        let explorerReady=false;
+        for(let n=0;n<65;n++){
+          if(await readWiki('location.pathname.endsWith("/special/connections")&&document.querySelector("#ow-wiki-focus")?.options.length===22')){explorerReady=true;break}
+          await sleep(95);
+        }
+        if(!explorerReady)throw Error("Connection explorer missing or did not mount");
+        await send("Runtime.evaluate",{expression:'(()=>{const s=document.querySelector("#ow-wiki-focus");s.focus();const set=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,"value").set;set.call(s,"ovara");s.dispatchEvent(new Event("change",{bubbles:true}));})()'});
+        let edgeState;
+        for(let n=0;n<65;n++){
+          edgeState=await readWiki('({focus:document.querySelector(".ow-wiki-explorer-graph")?.dataset.focusSlug,out:[...document.querySelectorAll("[data-target]")].map(x=>x.dataset.target).sort(),incoming:[...document.querySelectorAll("[data-source]")].map(x=>x.dataset.source).sort(),url:location.search,overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1,robots:document.querySelector("meta[name=\\\"robots\\\"]")?.content||""})');
+          if(edgeState?.focus==="ovara")break;
+          await sleep(95);
+        }
+        if(edgeState?.focus!=="ovara"||JSON.stringify(edgeState.out)!==JSON.stringify(["merva","nali-solan"])||JSON.stringify(edgeState.incoming)!==JSON.stringify(["merva","nali-solan"])||!edgeState.url.includes("focus=ovara")||edgeState.overflow||!edgeState.robots.startsWith("noindex"))throw Error("Explorer direct-edge contract failed: "+JSON.stringify(edgeState));
+        const explorerShot=await send("Page.captureScreenshot",{format:"png",captureBeyondViewport:false});
+        fs.writeFileSync(path.join(output,"original-works-connections-"+viewport.name+".png"),Buffer.from(explorerShot.data,"base64"));
+        if(await readWiki('document.querySelector(".ow-spatial-map")!==null'))
+          throw Error("Spatial diagram must wait until the reader opens it");
+        await readWiki('document.querySelector(".ow-spatial summary").click()');
+        let spatial;
+        for(let n=0;n<25;n++){
+          spatial=await readWiki(`(()=>({
+            nodes:[...document.querySelectorAll(".ow-spatial-node")].map(a=>[a.getAttribute("aria-label"),a.getAttribute("href")]),
+            lines:document.querySelectorAll(".ow-spatial-map line").length,
+            overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1
+          }))()`);
+          if(spatial.lines===4)break;
+          await sleep(50);
+        }
+        if(spatial?.nodes.length!==4||spatial.lines!==4||spatial.overflow||
+           spatial.nodes.some(([label,href])=>!label.includes("reference: focus")||!/[?]focus=(merva|nali-solan)$/.test(href)))
+          throw Error("Spatial diagram must show only the selected article's actual direct references: "+JSON.stringify(spatial));
+        await readWiki(`[...document.querySelectorAll(".ow-spatial-controls button")].find(b=>b.textContent==="Zoom in").click()`);
+        if(await readWiki('document.querySelector(".ow-spatial-controls output").value')!=="125%")
+          throw Error("Spatial zoom did not advance");
+        await readWiki(`[...document.querySelectorAll(".ow-spatial-controls button")].find(b=>b.textContent==="Reset zoom").click()`);
+        if(await readWiki('document.querySelector(".ow-spatial-controls output").value')!=="100%")
+          throw Error("Spatial zoom reset failed");
+        await readWiki('document.querySelector(".ow-spatial").scrollIntoView({block:"center"})');
+        const spatialShot=await send("Page.captureScreenshot",{format:"png",captureBeyondViewport:false});
+        fs.writeFileSync(path.join(output,"original-works-spatial-"+viewport.name+".png"),Buffer.from(spatialShot.data,"base64"));
+        await readWiki('document.querySelector(".ow-spatial summary").click()');
+        await send("Runtime.evaluate",{expression:'document.querySelector("[data-target=\\\"nali-solan\\\"] .ow-wiki-refocus")?.click()'});
+        let followed=false;
+        for(let n=0;n<65;n++){
+          if(await readWiki('document.querySelector(".ow-wiki-explorer-graph")?.dataset.focusSlug==="nali-solan"&&location.search.includes("focus=nali-solan")')){followed=true;break}
+          await sleep(95);
+        }
+        if(!followed)throw Error("Explorer failed to follow an explicit reference");
+        await send("Page.navigate",{url:base+"/design/original-works/wiki/special/connections?focus=unknown-review-record"});
+        let closed=false;
+        for(let n=0;n<65;n++){
+          if(await readWiki('document.querySelector(".ow-wiki-empty h2")?.textContent==="Article unavailable."&&!document.querySelector(".ow-wiki-explorer-graph")')){closed=true;break}
+          await sleep(95);
+        }
+        if(!closed)throw Error("Unknown explorer selection did not fail closed");
+        await send("Page.navigate",{url:base+"/design/original-works/wiki"});
+        let explorerRestored=false;
+        for(let n=0;n<65;n++){
+          if((await readWiki('document.querySelectorAll(".ow-wiki-result").length'))===22){explorerRestored=true;break}
+          await sleep(95);
+        }
+        if(!explorerRestored)throw Error("Reader index failed to restore after explorer QA");
+
         if(viewport.name==="desktop"){
           // Direct navigation, category and 404 handling must work on the
           // expanded dataset, not only through the eight original articles.
@@ -360,6 +427,26 @@ async function runCase(route, viewport) {
           throw Error("Wiki article, infobox or links missing: "+JSON.stringify(metadata));
         if((await readWiki('document.querySelectorAll(".ow-wiki-contents a[href^=\\"#wiki-\\"]").length'))!==4)
           throw Error("Wiki table of contents should expose four article sections");
+        await readWiki(`(()=>{
+          const settings=document.querySelector(".ow-reader-settings");
+          settings.open=true;
+          const selects=[...settings.querySelectorAll("select")];
+          for(const [index,value] of [[0,"parchment"],[1,"largest"],[2,"narrow"]]){
+            const select=selects[index];
+            select.value=value;select.dispatchEvent(new Event("change",{bubbles:true}));
+          }
+        })()`);
+        const preferences=await readWiki(`(()=>{const reader=document.querySelector(".ow-reader");
+          return {tone:reader.dataset.tone,size:reader.dataset.size,measure:reader.dataset.measure,
+            px:parseFloat(getComputedStyle(reader.querySelector(".ow-wiki-copy p")).fontSize),
+            overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1}
+        })()`);
+        if(preferences.tone!=="parchment"||preferences.size!=="largest"||preferences.measure!=="narrow"||preferences.px<22||preferences.overflow)
+          throw Error("Reader preferences did not apply: "+JSON.stringify(preferences));
+        await readWiki('document.querySelector(".ow-reader").scrollIntoView({block:"start"})');
+        const readingShot=await send("Page.captureScreenshot",{format:"png",captureBeyondViewport:false});
+        fs.writeFileSync(path.join(output,"original-works-article-parchment-"+viewport.name+".png"),Buffer.from(readingShot.data,"base64"));
+        await readWiki('document.querySelector(".ow-reader-settings button").click();document.querySelector(".ow-reader-settings").open=false;window.scrollTo(0,0)');
         if((await readWiki('document.querySelectorAll("#wiki-linked a").length'))<1)
           throw Error("Wiki incoming links did not derive from reviewed relation set");
         const expectedGrid=viewport.width>=1190?3:1;
@@ -560,7 +647,7 @@ try {
   if(process.env.ORIGINAL_WORKS_VERIFY_DISABLED==="1"){
     assertNoDraftReaderTextInDefaultBuild();
     const desktop=viewports[0];
-    for(const route of ["/design/original-works","/design/original-works/reply/reading-room","/design/original-works/wiki","/design/original-works/wiki/ovara"])
+    for(const route of ["/design/original-works","/design/original-works/reply/reading-room","/design/original-works/wiki","/design/original-works/wiki/ovara","/design/original-works/wiki/special/connections"])
       await runCase(route,desktop);
     console.log("Default production build gate verified: original-works routes are not mounted.");
   }else{

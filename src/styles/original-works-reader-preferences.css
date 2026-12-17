@@ -1,0 +1,60 @@
+.ow-reader {
+  --reader-bg:#121b24;
+  --reader-ink:#f2eee5;
+  --reader-muted:#aebbc6;
+  --reader-accent:#d5bc8c;
+  --reader-border:#526370;
+  --reader-focus:#b9e4ff;
+  --reader-size:1.125rem;
+  --reader-measure:68ch;
+  color-scheme:dark;
+  min-width:0;
+  margin-block:20px;
+}
+.ow-reader[data-tone="light"] {
+  --reader-bg:#fff;
+  --reader-ink:#17232b;
+  --reader-muted:#4d5960;
+  --reader-accent:#70552a;
+  --reader-border:#737e82;
+  --reader-focus:#154f82;
+  color-scheme:light;
+}
+.ow-reader[data-tone="parchment"] {
+  --reader-bg:#f8f0e2;
+  --reader-ink:#30291f;
+  --reader-muted:#5c5244;
+  --reader-accent:#76522d;
+  --reader-border:#8a7b64;
+  --reader-focus:#174f77;
+  color-scheme:light;
+}
+.ow-reader[data-size="large"]{--reader-size:1.3rem}
+.ow-reader[data-size="largest"]{--reader-size:1.52rem}
+.ow-reader[data-measure="narrow"]{--reader-measure:49ch}
+.ow-reader-settings,.ow-reader-paper{border:1px solid var(--reader-border);border-radius:16px;background:var(--reader-bg);color:var(--reader-ink)}
+.ow-reader-settings{margin-bottom:10px;padding:0 14px}
+.ow-reader-settings summary{cursor:pointer;min-height:44px;padding:9px 0;color:var(--reader-accent);font-size:.92rem}
+.ow-reader-controls{display:flex;flex-wrap:wrap;align-items:end;gap:10px;padding-bottom:12px}
+.ow-reader-controls label{display:grid;gap:3px;font-size:.85rem}
+.ow-reader-controls :is(select,button){min-height:44px;padding:7px 10px;font:inherit;color:var(--reader-ink);background:var(--reader-bg);border:1px solid var(--reader-border);border-radius:9px}
+.ow-reader-controls button{cursor:pointer}
+.ow-site .ow-reader :is(a,button,summary,select):focus-visible{outline:2px solid var(--reader-focus);outline-offset:3px}
+.ow-reader-paper{padding:clamp(14px,3.5vw,36px)}
+.ow-wiki .ow-reader .ow-wiki-copy,.ow-reader .ow-room-card-body {
+  color:var(--reader-ink);font-size:var(--reader-size);
+  line-height:1.75;max-width:var(--reader-measure);margin-inline:auto;
+}
+.ow-wiki .ow-reader .ow-wiki-copy h2,.ow-reader .ow-room-card h2{color:var(--reader-ink)}
+.ow-wiki .ow-reader .ow-wiki-copy p,.ow-reader .ow-room-card-body>p:not(.ow-room-kicker) {
+  font-size:inherit;line-height:inherit;color:var(--reader-ink)
+}
+.ow-wiki .ow-reader .ow-wiki-copy section,.ow-wiki .ow-reader .ow-wiki-connection-list li{border-color:var(--reader-border)}
+.ow-wiki .ow-reader .ow-wiki-copy :is(h2 span,.ow-wiki-connection-list a),.ow-reader .ow-room-kicker,.ow-reader .ow-room-card-bottom a{color:var(--reader-accent)}
+.ow-wiki .ow-reader .ow-wiki-connection-list span,.ow-wiki .ow-reader .ow-wiki-copy .ow-wiki-editorial-note {color:var(--reader-muted)}
+.ow-wiki .ow-reader .ow-wiki-copy .ow-wiki-editorial-note{border-color:var(--reader-border);background:transparent}
+.ow-reader .ow-room-card {background:var(--reader-bg);border-radius:12px}
+.ow-reader .ow-room-card :is(.ow-room-card-top,.ow-room-card-bottom,.ow-room-note){color:var(--reader-muted);border-color:var(--reader-border)}
+.ow-reader .ow-room-card-body{width:100%}
+.ow-reader .ow-room-stage{border-radius:12px;background:var(--reader-bg)}
+@media(max-width:620px){.ow-reader .ow-room-card{padding:16px}.ow-reader .ow-room-card::after{display:none}}
